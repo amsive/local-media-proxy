@@ -145,6 +145,17 @@ for (const [name, input, expected] of [
 	});
 }
 
+test('distinguishes a missing remote URL from one over the length limit', () => {
+	for (const input of [undefined, '', '  ']) {
+		assert.throws(() => validateAndNormalizeSiteUrl(input), {
+			message: 'Enter the remote Site URL.',
+		});
+	}
+	assert.throws(() => validateAndNormalizeSiteUrl('x'.repeat(2049)), {
+		message: 'Remote Site URL must be 2,048 characters or fewer.',
+	});
+});
+
 test('disabling never requires valid origin settings', () => {
 	assert.deepEqual(
 		sanitizeDisabledSettings({ originIp: 'not-an-ip', siteUrl: 'draft' }),

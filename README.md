@@ -43,8 +43,8 @@ Local cannot overwrite an installed add-on with the same slug. To update manuall
 1. Select a site in Local and open **Tools → Media Proxy**.
 2. Choose a connection:
    - **WP Engine:** Select the connected environment and choose **Auto-populate from WP Engine**.
-   - **Flywheel or another host:** Enter a Site URL manually. For Nginx, also enter a trusted remote IP or use **Find via public DNS**.
-   - **Apache:** Enter the Site URL. Apache resolves that hostname directly and does not use a separate remote IP.
+   - **Flywheel or another host:** Enter a Remote Site URL manually. For Nginx, also enter a trusted remote IP or use **Find via public DNS**.
+   - **Apache:** Enter the Remote Site URL. Apache resolves that hostname directly and does not use a separate remote IP.
 3. Choose **Test connection**. HTTPS checks verify both the certificate chain and expected identity.
 4. Choose **Save & apply**, then turn on **Enable for this site**.
 5. Load an upload asset that is absent locally. A successful fallback returns `200` with `X-Local-Media-Proxy: origin`.

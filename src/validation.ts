@@ -214,14 +214,22 @@ export function sanitizeDisabledSettings(input: Partial<SettingsInput>): Setting
 	};
 }
 
-export function validateAndNormalizeSiteUrl(rawValue: unknown): NormalizedSiteUrl {
-	if (typeof rawValue !== 'string') {
-		throw new Error('Site URL is required.');
+export function siteUrlLengthError(siteUrl: string): string | undefined {
+	const length = siteUrl.trim().length;
+	if (!length) {
+		return 'Enter the remote Site URL.';
 	}
+	if (length > MAX_URL_LENGTH) {
+		return 'Remote Site URL must be 2,048 characters or fewer.';
+	}
+	return undefined;
+}
 
-	const rawUrl = rawValue.trim();
-	if (!rawUrl || rawUrl.length > MAX_URL_LENGTH) {
-		throw new Error('Site URL is required and must be 2,048 characters or fewer.');
+export function validateAndNormalizeSiteUrl(rawValue: unknown): NormalizedSiteUrl {
+	const rawUrl = typeof rawValue === 'string' ? rawValue.trim() : '';
+	const lengthError = siteUrlLengthError(rawUrl);
+	if (lengthError) {
+		throw new Error(lengthError);
 	}
 
 	let parsedUrl: URL;

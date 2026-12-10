@@ -168,6 +168,18 @@
       "sha256": "07f683f561be1884644b8fd85b49a9391b31975bd42a832cb82e81db6938bd5e",
       "kind": "svg",
       "reviewedForPublicRelease": "Maintainer avatar approved for public project attribution."
+    },
+    {
+      "path": "docs/screenshots/v0.5.0-media-source-setup-dark.png",
+      "sha256": "20f0554c65f0aac6dd1915f030753b35c3f5b60bcd9569164a00050a22da6b5a",
+      "kind": "png",
+      "reviewedForPublicRelease": "Rendered from the v0.5.0 dark-theme Media Proxy renderer and CSS with one fictional Example Site, an example.com placeholder, and an RFC 5737 documentation address. Full-resolution visual and local OCR review completed after PNG metadata removal; no client data or overlays."
+    },
+    {
+      "path": "docs/screenshots/v0.5.0-media-source-setup-light.png",
+      "sha256": "10f54b6dfbd74a4ef95f58bea93ce9a0f54b4f4b070b087bf37dab438c8fdf31",
+      "kind": "png",
+      "reviewedForPublicRelease": "Rendered from the v0.5.0 light-theme Media Proxy renderer and CSS with one fictional Example Site, an example.com placeholder, and an RFC 5737 documentation address. Full-resolution visual and local OCR review completed after PNG metadata removal; no client data or overlays."
     }
   ]
 }

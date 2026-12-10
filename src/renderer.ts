@@ -27,6 +27,7 @@ import type {
 } from './types';
 import {
 	siteUrlComparisonKey,
+	siteUrlLengthError,
 	siteUrlsAreEquivalent,
 	validateAndNormalizeSiteUrl,
 } from './validation';
@@ -356,6 +357,14 @@ function serverProfileLabel(serverKind: ServerKind): string {
 			: 'current web server';
 }
 
+function needsConnectionSetup(siteState: SiteState): boolean {
+	return siteState.supported && siteState.cleanupSupported && !siteState.settingsReadOnly &&
+		!siteState.needsAttention && !siteState.canEnable &&
+		!siteState.settings.enabled && !siteState.applied &&
+		(!siteState.settings.siteUrl.trim() ||
+			(siteState.requiresOriginIp && !siteState.settings.originIp.trim()));
+}
+
 export function overviewProxyStatusGuidance(
 	siteState: SiteState | null,
 	presentation: OverviewProxyStatusPresentation,
@@ -394,6 +403,9 @@ export function overviewProxyStatusGuidance(
 			: `${presentation.detail} Open Tools → Media Proxy to review cleanup availability.`;
 	}
 	if (!siteState.canEnable) {
+		if (needsConnectionSetup(siteState)) {
+			return `${presentation.detail} Open Tools → Media Proxy to set up and save a media source before enabling.`;
+		}
 		return `${presentation.detail} ${siteState.enableUnavailableReason || `Configure and save a valid ${profileLabel} connection profile in Tools → Media Proxy before enabling.`}`;
 	}
 
@@ -1605,11 +1617,12 @@ export default function renderer(context: RendererContext): void {
 			: siteState.needsAttention
 			? { className: 'LocalMediaProxy__Status--Warning', label: 'Needs attention' }
 			: siteStatusPresentation(persistedEnabled, isApplied, draftDirty);
-		const fieldsMissing = enabled && (
-			!siteUrl.trim() ||
-			(requiresOriginIp && !originIp.trim()) ||
-			capabilityBlocksSave
-		);
+		const setupNeeded = siteState !== null && needsConnectionSetup(siteState);
+		const urlEntered = Boolean(siteUrl.trim());
+		const siteUrlError = (urlEntered || enabled || setupNeeded) ? siteUrlLengthError(siteUrl) : undefined;
+		const remoteIpMissing = (enabled || setupNeeded) && requiresOriginIp && !originIp.trim();
+		const fieldsBlockSave = capabilityBlocksSave || (enabled && remoteIpMissing) ||
+			Boolean(siteUrlError && (enabled || urlEntered));
 		const siteUrlHelp = !requiresOriginIp
 			? siteState?.httpsUnavailableReason
 				? 'This Local Apache bundle supports HTTP origins only because its platform package does not include mod_ssl. Enter an http:// Site URL, or use Nginx when an HTTPS origin is required.'
@@ -1634,7 +1647,16 @@ export default function renderer(context: RendererContext): void {
 			(draftDirty || canRepairUnchangedProfile) && actionAvailability.canSave;
 		const canToggleEnabled = !settingsReadOnly && enabledToggleState?.allowed === true;
 		const toggleBlockedByDraft = draftDirty;
-		const toggleHelp = toggleBlockedByDraft
+		const discoveryLayout = originDiscoveryLayoutMode(discoveryOptions);
+		const manualSetup = requiresOriginIp
+			? 'Enter the remote Site URL, then enter a remote IP address or choose Find via public DNS.'
+			: 'Enter the remote Site URL.';
+		const setupHelp = discoveryLayout === 'wpengine'
+			? `Choose Auto-populate from WP Engine, or configure the connection manually. ${manualSetup}`
+			: manualSetup;
+		const toggleHelp = setupNeeded
+			? `Set up a media source to enable the proxy. ${setupHelp} Test the connection, then choose Save & apply.`
+			: toggleBlockedByDraft
 			? 'Save connection changes before changing proxy status.'
 			: enabledToggleState?.repairingCleanup && cleanupSupported
 				? 'The saved enabled intent is off, but managed proxy configuration remains. Activate this Off switch to retry cleanup without enabling the proxy.'
@@ -1657,12 +1679,11 @@ export default function renderer(context: RendererContext): void {
 			: discoveryOptions?.provider === 'flywheel'
 				? 'Flywheel'
 				: 'Manual';
-		const discoveryLayout = originDiscoveryLayoutMode(discoveryOptions);
 		const canDiscoverFromDns = siteUrlIsUsableForDns(siteUrl);
 		const testControl = connectionTestControlState(
 			busy,
 			supported && !settingsReadOnly && !capabilityBlocksTest,
-			Boolean(siteUrl.trim() && (!requiresOriginIp || originIp.trim())),
+			Boolean(urlEntered && !siteUrlError && (!requiresOriginIp || originIp.trim())),
 		);
 		const toolsBusyAnnouncement = busy === 'toggling'
 			? 'Toggling Media Proxy status.'
@@ -1820,13 +1841,13 @@ export default function renderer(context: RendererContext): void {
 					e(
 						'div',
 						{ className: 'LocalMediaProxy__Field' },
-						e('label', { htmlFor: `${ADDON_ID}-site-url` }, 'Site URL'),
+					e('label', { htmlFor: `${ADDON_ID}-site-url` }, 'Remote Site URL'),
 						e('input', {
-							'aria-describedby': fieldsMissing && !siteUrl.trim()
+							'aria-describedby': siteUrlError
 								? `${ADDON_ID}-site-url-help ${ADDON_ID}-site-url-error`
 								: `${ADDON_ID}-site-url-help`,
-							'aria-invalid': fieldsMissing && !siteUrl.trim(),
-							className: `LocalMediaProxy__Input${fieldsMissing && !siteUrl.trim() ? ' LocalMediaProxy__Input--Invalid' : ''}`,
+							'aria-invalid': Boolean(siteUrlError),
+							className: `LocalMediaProxy__Input${siteUrlError ? ' LocalMediaProxy__Input--Invalid' : ''}`,
 							disabled: !supported || settingsReadOnly || Boolean(busy),
 							id: `${ADDON_ID}-site-url`,
 							onChange: (event: { target: { value: string } }) => editSiteUrl(event.target.value),
@@ -1834,14 +1855,14 @@ export default function renderer(context: RendererContext): void {
 							type: 'url',
 							value: siteUrl,
 						}),
-						fieldsMissing && !siteUrl.trim() && e(
+						siteUrlError && e(
 							'p',
 							{
 								className: 'LocalMediaProxy__Error',
 								id: `${ADDON_ID}-site-url-error`,
 								role: 'alert',
 							},
-							'Enter the remote Site URL.',
+							siteUrlError,
 						),
 						e('p', { className: 'LocalMediaProxy__Help', id: `${ADDON_ID}-site-url-help` }, siteUrlHelp),
 					),
@@ -1851,11 +1872,11 @@ export default function renderer(context: RendererContext): void {
 						e('label', { htmlFor: `${ADDON_ID}-origin-ip` }, 'Remote IP address'),
 						e('div', { className: 'LocalMediaProxy__OriginIpRow' },
 							e('input', {
-								'aria-describedby': fieldsMissing && !originIp.trim()
+								'aria-describedby': remoteIpMissing
 									? `${ADDON_ID}-origin-ip-help ${ADDON_ID}-origin-ip-error`
 									: `${ADDON_ID}-origin-ip-help`,
-								'aria-invalid': fieldsMissing && !originIp.trim(),
-								className: `LocalMediaProxy__Input${fieldsMissing && !originIp.trim() ? ' LocalMediaProxy__Input--Invalid' : ''}`,
+								'aria-invalid': remoteIpMissing,
+								className: `LocalMediaProxy__Input${remoteIpMissing ? ' LocalMediaProxy__Input--Invalid' : ''}`,
 								disabled: !supported || settingsReadOnly || Boolean(busy),
 								id: `${ADDON_ID}-origin-ip`,
 								onChange: (event: { target: { value: string } }) => editOriginIp(event.target.value),
@@ -1871,7 +1892,7 @@ export default function renderer(context: RendererContext): void {
 								type: 'button',
 							}, busy === 'discovering' ? 'Finding…' : 'Find via public DNS'),
 						),
-						fieldsMissing && !originIp.trim() && e(
+						remoteIpMissing && e(
 							'p',
 							{
 								className: 'LocalMediaProxy__Error',
@@ -1971,7 +1992,7 @@ export default function renderer(context: RendererContext): void {
 						)
 						: e('button', {
 							className: 'LocalMediaProxy__Button LocalMediaProxy__Button--Primary LocalMediaProxy__Button--Save',
-							disabled: !canSave || Boolean(busy) || fieldsMissing,
+							disabled: !canSave || Boolean(busy) || fieldsBlockSave,
 							onClick: (event?: { currentTarget?: FocusTargetLike }) => void saveSettings(
 								event?.currentTarget ?? saveButtonRef.current,
 							),

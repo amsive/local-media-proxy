@@ -1910,7 +1910,7 @@ test('renders provider-aware controls and fields in accessible vertical order', 
 	assert.ok(remoteIpLabelIndex < dnsButtonIndex);
 	assert.ok(dnsButtonIndex < discoveryResultIndex);
 	assert.match(rendererSource, /discoveryLayout !== 'pending' && e\('button', \{[\s\S]{0,500}disabled: Boolean\(busy\) \|\| settingsReadOnly \|\| !supported \|\| !canDiscoverFromDns,[\s\S]{0,300}busy === 'discovering' \? 'Finding…' : 'Find via public DNS'/);
-	assert.match(rendererSource, /e\('label', \{ htmlFor: `\$\{ADDON_ID\}-site-url` \}, 'Site URL'\)[\s\S]{0,800}id: `\$\{ADDON_ID\}-site-url`/);
+	assert.match(rendererSource, /e\('label', \{ htmlFor: `\$\{ADDON_ID\}-site-url` \}, 'Remote Site URL'\)[\s\S]{0,800}id: `\$\{ADDON_ID\}-site-url`/);
 	assert.match(rendererSource, /e\('label', \{ htmlFor: `\$\{ADDON_ID\}-origin-ip` \}, 'Remote IP address'\)[\s\S]{0,800}id: `\$\{ADDON_ID\}-origin-ip`/);
 	assert.match(stylesheet, /\.LocalMediaProxy__Fields \{[\s\S]{0,220}grid-template-columns: minmax\(0, 1fr\);/);
 	assert.match(stylesheet, /\.LocalMediaProxy__OriginIpRow \{[\s\S]{0,180}display: flex;/);
@@ -2455,6 +2455,54 @@ test('blocks Tools toggles for dirty or clean invalid profiles and guards full p
 		findElement(tree, (node) => node.type === 'button' && elementText(node) === 'Save & apply').props.disabled,
 		true,
 	);
+});
+
+test('guides first-time setup from Overview and Tools while the proxy stays off', async () => {
+	const state = createSiteState({
+		applied: false,
+		canEnable: false,
+		enabled: false,
+		enableUnavailableReason: 'Enter the remote Site URL.',
+		originIp: '',
+		siteUrl: '',
+	});
+	const overview = overviewProxyStatusPresentation(state);
+	assert.match(overviewProxyStatusGuidance(state, overview), /Open Tools → Media Proxy to set up and save a media source/);
+	const environments = [{ environment: 'development', name: 'Example', current: true }];
+	for (const canAutoPopulate of [false, true]) {
+		const registration = createRendererRegistration(async (channel) => {
+			if (channel === IPC_CHANNELS.getSiteState) return state;
+			assert.equal(channel, IPC_CHANNELS.getOriginDiscoveryOptions);
+			return {
+				canAutoPopulate,
+				environments: canAutoPopulate ? environments : [],
+				provider: 'wpengine',
+				selectedEnvironment: canAutoPopulate ? 'development' : undefined,
+			};
+		});
+		const element = registration.filters.get('siteInfoToolsItem')([])[0]
+			.render({ site: { id: 'example', name: 'Example' } });
+		const harness = createHookHarness(registration.React);
+		harness.render(element.type, element.props);
+		await flushPromises();
+		let tree = harness.render(element.type, element.props);
+		const byId = (id) => findElement(tree, (node) => node.props?.id === `local-media-proxy-${id}`);
+		const toggle = findElement(tree, (node) => node.props?.role === 'switch');
+		assert.equal(toggle.props.disabled, true);
+		assert.equal(toggle.props['aria-checked'], false);
+		const help = elementText(byId('enable-help'));
+		assert.match(help, /Set up a media source to enable the proxy.*Find via public DNS.*Test the connection, then choose Save & apply/);
+		assert.equal(help.includes('Auto-populate from WP Engine'), canAutoPopulate);
+		assert.equal(byId('site-url').props['aria-invalid'], true);
+		assert.equal(elementText(byId('site-url-error')), 'Enter the remote Site URL.');
+		assert.match(elementText(byId('origin-ip-error')), /remote IPv4 or IPv6 address/);
+
+		byId('site-url').props.onChange({ target: { value: 'x'.repeat(2049) } });
+		tree = harness.render(element.type, element.props);
+		assert.equal(elementText(byId('site-url-error')), 'Remote Site URL must be 2,048 characters or fewer.');
+		const save = findElement(tree, (node) => node.type === 'button' && elementText(node) === 'Save & apply');
+		assert.equal(save.props.disabled, true);
+	}
 });
 
 test('routes an explicit same-value repair through applySettings when runtime needs attention', async () => {
