@@ -77,7 +77,7 @@ For any provider on Nginx, the Site URL supplies HTTP Host and TLS identity whil
 3. In Local, open **Add-ons → Installed** and choose **Install from disk**.
 4. Enable **Local Media Proxy** and relaunch Local if prompted.
 5. Start a site that uses Nginx or Apache, then open **Tools → Media Proxy**.
-6. Enter the Site URL or choose **Auto-populate from WP Engine** for a connected environment. On Nginx, also enter a remote IP or choose **Find via public DNS**. Apache intentionally omits the IP and DNS-candidate controls.
+6. Enter the Remote Site URL or choose **Auto-populate from WP Engine** for a connected environment. On Nginx, also enter a remote IP or choose **Find via public DNS**. Apache intentionally omits the IP and DNS-candidate controls.
 7. On Nginx, review any suggested IPv4 or IPv6 address. On Apache, review the Site URL hostname that will be used for DNS, Host, SNI, and certificate verification.
 8. Select **Test connection**. This checks endpoint reachability and, for HTTPS, certificate identity and trust—not a media file.
 9. Select **Save & apply** after changing connection setup, then turn on **Enable for this site**. The enable switch saves and applies its on/off state immediately.
@@ -117,6 +117,15 @@ ${ADDON_NAME} is maintained by Amsive LLC and developed by Mark Davoli and Boris
 }
 
 function createCurrentReleaseNotes(): string {
+	return `Media Proxy now shows how to configure a remote media source when the enable switch is unavailable.
+
+- Open **Tools → Media Proxy** from the site Overview guidance. Follow the setup steps to add, test, and save the connection before enabling.
+- The **Remote Site URL** field explains when the URL is missing or too long. Nginx setup also identifies the required remote IP and points to public DNS lookup. ([#61](https://github.com/amsive/local-media-proxy/issues/61))
+
+[View the full changelog](https://github.com/amsive/local-media-proxy/blob/main/CHANGELOG.md).`;
+}
+
+function createV043ReleaseNotes(): string {
 	return `Version 0.4.3 includes upstream security fixes for the development dependency tree without changing proxy behavior.
 
 - Update the development-only Local SDK toolchain with patched GraphQL Tools utilities.
@@ -170,9 +179,15 @@ function createPackagedReleaseHistory(): PackagedRelease[] {
 	return [
 		{
 			changelog: createCurrentReleaseNotes(),
-			date: '2026-10-30T00:00:00.000Z',
+			date: '2026-12-10T00:00:00.000Z',
 			id: `${ADDON_ID}-${ADDON_VERSION}`,
 			version: ADDON_VERSION,
+		},
+		{
+			changelog: createV043ReleaseNotes(),
+			date: '2026-10-30T00:00:00.000Z',
+			id: `${ADDON_ID}-0.4.3`,
+			version: '0.4.3',
 		},
 		{
 			changelog: createV042ReleaseNotes(),

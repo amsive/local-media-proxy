@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0]
+
+*2026-12-10*
+
+Media Proxy now shows how to configure a remote media source when the enable switch is unavailable.
+
+### Fixed
+
+- The site Overview points to **Tools → Media Proxy** to complete setup. In Tools, the disabled switch explains how to add the remote connection, test it, and save it before enabling. WP Engine auto-population is suggested when available.
+- The **Remote Site URL** field distinguishes an empty URL from one that exceeds 2,048 characters. Nginx setup also identifies the required remote IP and points to public DNS lookup. ([#61](https://github.com/amsive/local-media-proxy/issues/61))
+
 ## [0.4.3]
 
 This maintenance release applies upstream dependency security fixes to the development toolchain while preserving Media Proxy behavior.
@@ -182,6 +193,7 @@ This release keeps Local Media Proxy out of Local's way during site creation, fi
 - Prevented slow or cancelled connection probes from hanging the UI and replaced low-level timeout errors with actionable messages.
 - Preserved correct TLS verification when switching between direct WP Engine origins and compatible proxy, CDN, or load-balancer endpoints.
 
+[0.5.0]: https://github.com/amsive/local-media-proxy/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/amsive/local-media-proxy/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/amsive/local-media-proxy/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/amsive/local-media-proxy/compare/v0.3.1...v0.4.1
