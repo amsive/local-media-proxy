@@ -98,12 +98,12 @@ test('requires an explicit human promotion with candidate identity binding', () 
 		(workflow.match(/\[\[ ! "\$\{TAG\}" =~ \^v\(0\|\[1-9\]\[0-9\]\*\)\\\.\(0\|\[1-9\]\[0-9\]\*\)\\\.\(0\|\[1-9\]\[0-9\]\*\)\$ \]\]/g) ?? []).length,
 		2,
 	);
-	assert.equal((workflow.match(/version="\$\{TAG#v\}"/g) ?? []).length, 2);
+	assert.equal((workflow.match(/version="\$\{TAG#v\}"/g) ?? []).length, 3);
 	assert.equal(
 		(workflow.match(/archive="local-media-proxy-v\$\{version\}\.tgz"/g) ?? []).length,
-		2,
+		3,
 	);
-	assert.equal((workflow.match(/checksum="\$\{archive\}\.sha256"/g) ?? []).length, 2);
+	assert.equal((workflow.match(/checksum="\$\{archive\}\.sha256"/g) ?? []).length, 3);
 	assert.equal((workflow.match(/^\s*asset_pairs_json=/gm) ?? []).length, 2);
 	assert.equal((workflow.match(/^\s*expected_asset_pairs_json=/gm) ?? []).length, 2);
 	assert.match(workflow, /The prerelease asset labels and download names must be exactly/);
@@ -119,4 +119,23 @@ test('requires an explicit human promotion with candidate identity binding', () 
 	assert.doesNotMatch(workflow, /releases\/tags\/\$\{TAG\}/);
 	assert.match(workflow, /--draft=false --prerelease=false --latest/);
 	assert.match(workflow, /releases\/latest/);
+});
+
+test('isolates draft access from the read-only build and approval-gated publication', () => {
+	const workflow = readWorkflow('promote-release.yml');
+	const [, fetchDraft, verify, promote] = workflow.split(/^  (?:fetch-draft|verify|promote):$/m);
+
+	assert.match(workflow, /^permissions:\n  contents: read$/m);
+	assert.match(fetchDraft, /permissions:[\s\S]*?contents: write/);
+	assert.match(fetchDraft, /gh release view[\s\S]*?gh release download/);
+	assert.match(fetchDraft, /artifact_id: \$\{\{ steps\.snapshot\.outputs\.artifact-id \}\}/);
+	assert.doesNotMatch(fetchDraft, /gh release edit|actions\/checkout|npm (?:ci|run)/);
+	assert.match(verify, /needs: fetch-draft/);
+	assert.match(verify, /permissions:\n      actions: read\n      contents: read/);
+	assert.match(verify, /gh api "repos\/\$\{GH_REPO\}\/environments\/release-approval"[\s\S]*?required_reviewers/);
+	assert.match(verify, /artifact-ids: \$\{\{ needs\['fetch-draft'\]\.outputs\.artifact_id \}\}/);
+	assert.match(verify, /sha256sum --check[\s\S]*?node scripts\/verify-release-package\.js/);
+	assert.doesNotMatch(verify, /contents: write|gh release (?:view|download|edit)/);
+	assert.match(promote, /needs: verify[\s\S]*?environment:\n      name: release-approval/);
+	assert.match(promote, /gh release download[\s\S]*?EXPECTED_ARCHIVE_SHA256[\s\S]*?EXPECTED_RELEASE_ID[\s\S]*?gh release edit "\$\{TAG\}" --verify-tag --draft=false --prerelease=false --latest/);
 });

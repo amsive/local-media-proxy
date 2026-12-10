@@ -18,8 +18,8 @@ test('pins the consolidated GitHub Actions upgrades to immutable revisions', () 
 	for (const [action, revision, version, expectedUses] of [
 		['actions/checkout', '3d3c42e5aac5ba805825da76410c181273ba90b1', '7.0.1', 3],
 		['actions/setup-node', '949feb2413d6458794dcd2491c4babbbce0c15c1', '7.1.0', 3],
-		['actions/upload-artifact', 'cf430e030ddbb5b0abf93d22962f4752f3646cd9', '7.0.2', 2],
-		['actions/download-artifact', '9000827ccba6bdab643e8b6fd33ac0654aef8333', '8.0.2', 2],
+		['actions/upload-artifact', 'cf430e030ddbb5b0abf93d22962f4752f3646cd9', '7.0.2', 3],
+		['actions/download-artifact', '9000827ccba6bdab643e8b6fd33ac0654aef8333', '8.0.2', 3],
 	]) {
 		const expected = `uses: ${action}@${revision} # v${version}`;
 		assert.equal(
