@@ -88,9 +88,9 @@
   },
   "devDependencies": {
     "@getflywheel/local": "10.2.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "selfsigned": "^5.5.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@getflywheel/local": {
